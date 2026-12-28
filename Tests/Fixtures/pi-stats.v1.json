@@ -1,0 +1,44 @@
+{
+  "schema": "pi-stats.v1",
+  "cpu": {
+    "percent": 32,
+    "cores": 4,
+    "load": [1.07, 1.5, 2],
+    "mhz": 2400
+  },
+  "gpu": { "percent": 0 },
+  "memory": {
+    "percent": 19,
+    "used_bytes": 1900000000,
+    "total_bytes": 10000000000
+  },
+  "disk": {
+    "percent": 31,
+    "used_bytes": 31000000000,
+    "total_bytes": 100000000000
+  },
+  "temperature_c": 59,
+  "fan_rpm": 3216,
+  "fan_detected": true,
+  "throttle": { "now": [], "since_boot": [] },
+  "guard": "ok",
+  "uptime_s": 2000,
+  "canvas": "ok",
+  "claude_sessions": 4,
+  "ci": {
+    "state": "running",
+    "ok_to_power_off": false,
+    "summary": "Example workload",
+    "runners": [
+      {
+        "name": "demo-runner",
+        "state": "running",
+        "job": "demo-task",
+        "last_result": "success"
+      }
+    ]
+  },
+  "top": [
+    { "name": "demo-process", "cpu_percent": 2.8, "rss_mb": 89 }
+  ]
+}

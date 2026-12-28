@@ -1,0 +1,9 @@
+/build/
+.build/
+*.app/
+.DS_Store
+.env*
+*.local
+*.log
+*.xcuserstate
+xcuserdata/

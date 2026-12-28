@@ -1,0 +1,87 @@
+# Pi Menu Monitor
+
+See CPU, GPU, memory, storage and temperature in the macOS menu bar. Click the
+readings to check the fan, uptime, throttling, CI and top processes. The panel
+opens below the menu bar and grows downward as you expand a section.
+
+<p align="center">
+  <img src="docs/menu-bar.png" width="380" alt="Menu bar in demo mode with CPU, GPU, RAM, SD and temperature readings">
+</p>
+<p align="center">
+  <img src="docs/overview.png" width="330" align="top" alt="Light mode with live metrics, a CI warning and dashboard controls">
+  &nbsp;
+  <img src="docs/details.png" width="330" align="top" alt="Dark mode with the CI runner and top process expanded">
+</p>
+
+*All three screenshots use [synthetic data](Tests/Fixtures/pi-stats.v1.json).*
+
+This is a read-only Swift client. The offline demo works without a Raspberry Pi.
+For live readings, bring a service that implements [`pi-stats.v1`](docs/pi-stats.v1.md).
+This project does not install a server on the Pi.
+
+## Try the demo
+
+Use an Apple Silicon Mac with Apple's Command Line Tools or Xcode and a recent
+Swift compiler with the macOS 15 SDK or newer. The build checks for 6 GiB of
+free space before compiling. It uses Apple frameworks and downloads no packages.
+From the unpacked source folder, run these commands.
+
+```sh
+./build.sh "$PWD/build/local"
+open -n "$PWD/build/local/Pi Menu Monitor.app" --args --demo
+```
+
+Look for **Demo** in the [menu bar](docs/demo.png). Expand **CI** and **Top processes**, then
+press Escape to dismiss the panel. Click the readings to reopen it. The demo
+reads a [bundled fixture](Tests/Fixtures/pi-stats.v1.json) and skips networking
+and saved settings. Choose **Quit** before switching to live mode.
+
+The build refuses to overwrite an existing folder. For subsequent builds, run
+`./build.sh` without arguments and use the new app path it prints.
+
+## Connect a Pi
+
+1. Confirm your service returns [compatible JSON](docs/pi-stats.v1.md) at
+   `/stats.json`. A stock Raspberry Pi OS installation needs a separate service.
+2. Drag the built **Pi Menu Monitor.app** into your Applications folder and
+   open it. Look for **Pi setup** in the menu bar. The app has no Dock icon.
+3. Enter the service's base address, for example `http://pi.local:8099`. Omit
+   `/stats.json`, credentials, query and fragment. Choose **Apply address**.
+   Allow local network access if macOS asks and you trust that network.
+4. Look for **Live**. Use **Configure** to change the address, the circular
+   arrow to refresh, or **Open dashboard** to open the base URL in your browser.
+
+The app makes a read-only request every ten seconds and refreshes when opened.
+A failed request hides the readings. If **Pi offline** persists, check the address,
+the network and the [response format](docs/pi-stats.v1.md#check-a-sample-offline).
+A dash means a reading is unavailable. **Pi!** indicates a warning in the panel.
+CI status alone cannot tell you whether it is safe to turn off a machine.
+
+## Privacy and security
+
+- Use a trusted service. Prefer HTTPS or a trusted tunnel. Local HTTP is plaintext.
+  Keep unauthenticated metrics off the public Internet. The app uses Apple's
+  [local networking exception](https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity/nsallowslocalnetworking).
+- Only the address is saved by the client in local app preferences. The app
+  starts with no preset server. It declines HTTP redirects for metrics, uses an
+  ephemeral session and accepts response bodies up to 256 KiB after download.
+  The dashboard opens separately in your browser only when you choose it.
+- No incoming listener, telemetry, SSH, shutdown command or automatic login item.
+  The app can show process names and job labels. Use demo mode for screenshots
+  and synthetic examples for bug reports.
+- To remove the app, quit and move its bundle to Trash. To forget a saved
+  address, quit first, then run `defaults delete com.givtaj.PiMenuMonitor endpoint`.
+
+## Develop and test
+
+Run `./test.sh` to build a temporary app, verify its ad hoc signature and exercise
+the CLI, decoder, offline state and multi-display layout calculations. The same
+command runs in the [Apple Silicon CI workflow](.github/workflows/ci.yml).
+Tests use synthetic data. For a visual check, try the demo above.
+
+The build targets arm64 and declares macOS 13 as its minimum deployment target.
+The local build and UI were tested on Apple Silicon with macOS 27.2.1 and Swift
+6.4.2. Earlier macOS releases and Intel Macs have not been tested. Source builds
+are ad hoc signed locally and have no Developer ID signature or notarization.
+
+[Learn Swift with this project](docs/LEARN-SWIFT.md) · [Response contract](docs/pi-stats.v1.md) · [MIT license](LICENSE)
