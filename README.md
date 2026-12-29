@@ -4,6 +4,12 @@
 
 <h1 align="center">Pi Menu Monitor</h1>
 
+<p align="center">
+  <a href="https://github.com/givtaj/pi-menu-monitor/releases/download/v0.1.2/Pi-Menu-Monitor-0.1.2-macOS-arm64.zip"><img src="docs/download-macos.svg" width="246" alt="Download Pi Menu Monitor v0.1.2 for macOS (Apple Silicon, ZIP)"></a>
+  <br>
+  Apple Silicon · v0.1.2 · 1.27 MB ZIP · <a href="https://github.com/givtaj/pi-menu-monitor/releases/tag/v0.1.2">Installation guide</a>
+</p>
+
 See CPU, GPU, memory, storage and temperature in the macOS menu bar. Click the
 readings to check the fan, uptime, throttling, CI and top processes. The panel
 opens below the menu bar and grows downward as you expand a section.
@@ -25,8 +31,15 @@ This project does not install a server on the Pi.
 
 ## Try the demo
 
-Use an Apple Silicon Mac with Apple's Command Line Tools or Xcode and a recent
-Swift compiler with the macOS 15 SDK or newer. The build checks for 6 GiB of
+If you installed the app in Applications, quit it and run this in Terminal.
+
+```sh
+open -n "/Applications/Pi Menu Monitor.app" --args --demo
+```
+
+To build from source, use an Apple Silicon Mac with Apple's Command Line Tools
+or Xcode and a recent Swift compiler with the macOS 15 SDK or newer.
+The build checks for 6 GiB of
 free space before compiling. It uses Apple frameworks and downloads no packages.
 From the unpacked source folder, run these commands.
 

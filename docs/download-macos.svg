@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="246" height="50" viewBox="0 0 246 50">
+  <title>Download for macOS</title>
+  <defs>
+    <linearGradient id="mint" x2="0" y2="1">
+      <stop stop-color="#83f7d4"/>
+      <stop offset="1" stop-color="#39dbb4"/>
+    </linearGradient>
+  </defs>
+  <rect x=".5" y=".5" width="245" height="49" rx="13" fill="url(#mint)" stroke="#11957e"/>
+  <path d="M33 14v14m-6-6 6 6 6-6M23 29v4a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-4"
+        fill="none" stroke="#092735" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="139" y="31" text-anchor="middle" fill="#092735"
+        font-family="-apple-system, Helvetica, Arial, sans-serif" font-size="17" font-weight="700">Download for macOS</text>
+</svg>
