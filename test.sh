@@ -12,6 +12,17 @@ contents="$work/app/Pi Menu Monitor.app/Contents"
 cli="$contents/MacOS/PiMenuMonitor"
 fixture="$contents/Resources/pi-stats.v1.json"
 cmp Tests/Fixtures/pi-stats.v1.json "$fixture"
+icon=$(/usr/bin/plutil -extract CFBundleIconFile raw "$contents/Info.plist")
+/usr/bin/iconutil -c iconset "$contents/Resources/$icon" -o "$work/check.iconset"
+for size in 16 32 128 256 512; do
+    for suffix in '' '@2x'; do
+        [[ -s "$work/check.iconset/icon_${size}x${size}${suffix}.png" ]] || {
+            echo "Missing icon size ${size}${suffix}" >&2
+            exit 1
+        }
+    done
+done
+echo 'All 10 app icon sizes passed'
 version=$(/usr/bin/plutil -extract CFBundleShortVersionString raw "$contents/Info.plist")
 [[ "$("$cli" --check-version)" == "Pi Menu Monitor $version" ]] || {
     echo 'Version differs from the app bundle.' >&2

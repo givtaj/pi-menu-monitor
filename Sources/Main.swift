@@ -17,22 +17,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.button?.imagePosition = .imageOnly
         subscription = store.objectWillChange.sink { [weak self] _ in DispatchQueue.main.async { self?.updateStatus() } }
         updateStatus(); store.start()
-        if store.isDemo || CommandLine.arguments.contains("--show-panel") {
-            DispatchQueue.main.async { [weak self] in self?.togglePanel() }
-        }
+        DispatchQueue.main.async { [weak self] in self?.showPanel() }
+    }
+    // Finder and Spotlight send a reopen event when the menu app is already running.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showPanel()
+        return false
     }
     func applicationWillTerminate(_ notification: Notification) { store.stop() }
     func applicationDidChangeScreenParameters(_ notification: Notification) {
         if panel.isVisible && !panel.position() { panel.orderOut(nil) }
     }
     @objc private func togglePanel() {
-        guard let button = statusItem?.button else { return }
         if panel.isVisible {
             panel.orderOut(nil)
         } else {
-            panel.show(below: button)
-            store.refresh()
+            showPanel()
         }
+    }
+    private func showPanel() {
+        guard let button = statusItem?.button else { return }
+        panel.show(below: button)
+        store.refresh()
     }
     private func updateStatus() {
         guard let button = statusItem?.button else { return }
@@ -97,6 +103,19 @@ enum StatusArtwork {
             }
             sample = decoded
         }
+        // Launch Services handles ordinary reopens. Also prevent a second poller
+        // if a developer runs the binary directly or forces another launch.
+        // The offline demo has its own lock so it never switches to live data.
+        let mode = sample == nil ? "live" : "demo"
+        let lock = FileManager.default.temporaryDirectory
+            .appendingPathComponent("com.givtaj.PiMenuMonitor.\(mode).lock")
+        let fd = open(lock.path, O_CREAT | O_RDWR | O_EXLOCK | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW, 0o600)
+        if fd == -1 {
+            if errno == EWOULDBLOCK { return }
+            perror("Pi Menu Monitor instance lock")
+            exit(1)
+        }
+        defer { close(fd) }
         let app = NSApplication.shared
         let delegate = AppDelegate(store: MonitorStore(sample: sample))
         withExtendedLifetime(delegate) { app.delegate = delegate; app.run() }

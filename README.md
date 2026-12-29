@@ -1,4 +1,8 @@
-# Pi Menu Monitor
+<p align="center">
+  <img src="Resources/AppIcon.svg" width="112" height="112" alt="Pi Menu Monitor icon, a mint chip with a white π">
+</p>
+
+<h1 align="center">Pi Menu Monitor</h1>
 
 See CPU, GPU, memory, storage and temperature in the macOS menu bar. Click the
 readings to check the fan, uptime, throttling, CI and top processes. The panel
@@ -27,8 +31,8 @@ free space before compiling. It uses Apple frameworks and downloads no packages.
 From the unpacked source folder, run these commands.
 
 ```sh
-./build.sh "$PWD/build/local"
-open -n "$PWD/build/local/Pi Menu Monitor.app" --args --demo
+./build.sh "$PWD/build/local.noindex"
+open -n "$PWD/build/local.noindex/Pi Menu Monitor.app" --args --demo
 ```
 
 Look for **Demo** in the [menu bar](docs/demo.png). Expand **CI** and **Top processes**, then
@@ -37,14 +41,17 @@ reads a [bundled fixture](Tests/Fixtures/pi-stats.v1.json) and skips networking
 and saved settings. Choose **Quit** before switching to live mode.
 
 The build refuses to overwrite an existing folder. For subsequent builds, run
-`./build.sh` without arguments and use the new app path it prints.
+`./build.sh` without arguments and use the new app path it prints. The default
+builds go under `build/Products.noindex` to keep test copies out of Spotlight.
 
 ## Connect a Pi
 
 1. Confirm your service returns [compatible JSON](docs/pi-stats.v1.md) at
    `/stats.json`. A stock Raspberry Pi OS installation needs a separate service.
-2. Drag the built **Pi Menu Monitor.app** into your Applications folder and
-   open it. Look for **Pi setup** in the menu bar. The app has no Dock icon.
+2. Quit the old version if it is running. Move **Pi Menu Monitor.app** into
+   your Applications folder, replacing the previous copy. Open the mint chip
+   with the white π. Look for **Pi setup** in the menu bar. The app has no Dock icon.
+   Opening it again from Spotlight brings the existing panel back.
 3. Enter the service's base address, for example `http://pi.local:8099`. Omit
    `/stats.json`, credentials, query and fragment. Choose **Apply address**.
    Allow local network access if macOS asks and you trust that network.

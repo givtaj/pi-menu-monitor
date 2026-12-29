@@ -18,7 +18,7 @@ After [building the app](../README.md), run this from the project root to feed t
 [synthetic fixture](../Tests/Fixtures/pi-stats.v1.json) to its decoder.
 
 ```sh
-"build/local/Pi Menu Monitor.app/Contents/MacOS/PiMenuMonitor" --check-json \
+"build/local.noindex/Pi Menu Monitor.app/Contents/MacOS/PiMenuMonitor" --check-json \
   < Tests/Fixtures/pi-stats.v1.json
 ```
 
