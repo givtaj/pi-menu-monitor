@@ -5,9 +5,9 @@
 <h1 align="center">Pi Menu Monitor</h1>
 
 <p align="center">
-  <a href="https://github.com/givtaj/pi-menu-monitor/releases/download/v0.1.2/Pi-Menu-Monitor-0.1.2-macOS-arm64.zip"><img src="docs/download-macos.svg" width="246" alt="Download Pi Menu Monitor v0.1.2 for macOS (Apple Silicon, ZIP)"></a>
+  <a href="https://github.com/givtaj/pi-menu-monitor/releases/download/v0.1.3/Pi-Menu-Monitor-0.1.3-macOS-arm64.zip"><img src="docs/download-macos.svg" width="246" alt="Download Pi Menu Monitor v0.1.3 for macOS (Apple Silicon, ZIP)"></a>
   <br>
-  Apple Silicon · v0.1.2 · 1.27 MB ZIP · <a href="https://github.com/givtaj/pi-menu-monitor/releases/tag/v0.1.2">Installation guide</a>
+  Apple Silicon · v0.1.3 · 1.30 MB ZIP · <a href="https://github.com/givtaj/pi-menu-monitor/releases/tag/v0.1.3">Installation guide</a>
 </p>
 
 See CPU, GPU, memory, storage and temperature in the macOS menu bar. Click the
@@ -25,7 +25,7 @@ opens below the menu bar and grows downward as you expand a section.
 
 *All three screenshots use [synthetic data](Tests/Fixtures/pi-stats.v1.json).*
 
-This is a read-only Swift client. The offline demo works without a Raspberry Pi.
+Monitoring is read-only by default. The offline demo works without a Raspberry Pi.
 For live readings, bring a service that implements [`pi-stats.v1`](docs/pi-stats.v1.md).
 This project does not install a server on the Pi.
 
@@ -77,25 +77,57 @@ the network and the [response format](docs/pi-stats.v1.md#check-a-sample-offline
 A dash means a reading is unavailable. **Pi!** indicates a warning in the panel.
 CI status alone cannot tell you whether it is safe to turn off a machine.
 
+## Optional SSH shutdown
+
+In v0.1.3, **Shut down the Pi** appears below the dashboard button when a Pi
+is configured. Shutdown is off by default and unavailable in the demo.
+You can see CI idle time and expand runner details without enabling shutdown.
+
+1. Connect the monitor to your Pi. Expand **Shut down the Pi**, enter a trusted
+   SSH alias or `user@host` for **that same Pi**, then choose **Enable shutdown**.
+   The app checks CI at the metrics address. It can't verify that your SSH
+   destination points to the same machine.
+2. Before shutting down, check for work outside CI. Choose **Shut down…**,
+   verify the destination and choose **Shut down now**. To back out, choose
+   **Cancel** or close the panel before the final check finishes.
+3. The app waits just over two seconds to let short-lived samples expire, then
+   requests CI status again. It requires live, idle CI with an affirmative
+   `ok_to_power_off` flag, no conflicting runner and no guard hold. A job could
+   still start after the check. You may need physical access to turn the Pi back on.
+
+The Mac uses its existing SSH configuration, a previously verified host key
+and noninteractive key authentication. Use an alias for custom ports or IPv6.
+The only remote command is `sudo -n systemctl poweroff`. It requires permission
+to run without a password. The app never asks for a password or changes SSH or
+sudo settings. If SSH disconnects before confirming, check the Pi before retrying.
+There is no automatic retry.
+
+Choose **Disable** to forget the SSH destination. Applying a different metrics
+address also clears it.
+
 ## Privacy and security
 
 - Use a trusted service. Prefer HTTPS or a trusted tunnel. Local HTTP is plaintext.
   Keep unauthenticated metrics off the public Internet. The app uses Apple's
   [local networking exception](https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity/nsallowslocalnetworking).
-- Only the address is saved by the client in local app preferences. The app
-  starts with no preset server. It declines HTTP redirects for metrics, uses an
+- The metrics address and optional SSH destination are saved in local app
+  preferences. The app starts with no preset server. It declines HTTP redirects for metrics, uses an
   ephemeral session and accepts response bodies up to 256 KiB after download.
   The dashboard opens separately in your browser only when you choose it.
-- No incoming listener, telemetry, SSH, shutdown command or automatic login item.
+- No incoming listener, telemetry or automatic login item. The metrics service
+  cannot supply an SSH destination or command.
   The app can show process names and job labels. Use demo mode for screenshots
   and synthetic examples for bug reports.
-- To remove the app, quit and move its bundle to Trash. To forget a saved
-  address, quit first, then run `defaults delete com.givtaj.PiMenuMonitor endpoint`.
+- To remove the app, disable shutdown if enabled, quit and move its bundle to
+  Trash. To forget a saved address, quit first, then run
+  `defaults delete com.givtaj.PiMenuMonitor endpoint`.
 
 ## Develop and test
 
 Run `./test.sh` to build a temporary app, verify its ad hoc signature and exercise
-the CLI, decoder, offline state and multi-display layout calculations. The same
+the CLI, decoder, offline state, shutdown checks and multi-display layout
+calculations. Shutdown tests use simulated readings and a fake sender. They
+inspect the SSH arguments without starting SSH. The same
 command runs in the [Apple Silicon CI workflow](.github/workflows/ci.yml).
 Tests use synthetic data. For a visual check, try the demo above.
 

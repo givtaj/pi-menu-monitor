@@ -4,12 +4,14 @@ import SwiftUI
 
 /// A borderless panel lets us keep the top fixed when the SwiftUI content grows.
 final class MenuPanel: NSPanel {
+    private let store: MonitorStore
     private weak var anchorButton: NSStatusBarButton?
     private var anchorChanges: AnyCancellable?
     private var contentHeight: CGFloat
     override var canBecomeKey: Bool { true }
 
     init(store: MonitorStore) {
+        self.store = store
         let content = MenuPopover(store: store)
         contentHeight = NSHostingView(rootView: content.frame(width: PanelLayout.width)).fittingSize.height
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
@@ -80,6 +82,12 @@ final class MenuPanel: NSPanel {
         guard height > 0, contentHeight != height else { return }
         contentHeight = height
         if isVisible { position() }
+    }
+
+    override func orderOut(_ sender: Any?) {
+        // Never reopen the panel on an armed confirmation.
+        if store.showShutdown { store.showShutdown = false }
+        super.orderOut(sender)
     }
 
     override func cancelOperation(_ sender: Any?) { orderOut(nil) }

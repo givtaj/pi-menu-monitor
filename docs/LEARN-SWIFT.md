@@ -38,3 +38,17 @@ display above the primary one and run `./test.sh`.
 3. [MenuPopover.swift](../Sources/MenuPopover.swift) observes the store and draws
    the rows. [Main.swift](../Sources/Main.swift) updates the status item and
    toggles the panel. The demo feeds both views from the same synthetic snapshot.
+
+## Why an optional Boolean matters
+
+In [PiStats.swift](../Sources/PiStats.swift), `okToPowerOff` has type `Bool?`.
+It can be `true`, `false` or `nil` when the service omits the field.
+
+```swift
+state == "idle" && okToPowerOff == true && (idleS ?? 0) >= 0 && runnersIdle
+```
+
+Only an explicit `true` passes the second check. Writing `okToPowerOff != false`
+would also accept a missing answer. In [the flow tests](../Tests/ShutdownFlowTests.swift),
+follow the case where CI starts running between confirmation and the final
+request. The fake sender records no attempt.

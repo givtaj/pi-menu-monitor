@@ -70,13 +70,31 @@ appear as `—`. A reported GPU value of zero appears as `0%`.
 | `guard` | Status string. The client warns on `"hold"` and `"off"`. |
 | `uptime_s` | Integer count of seconds since boot. |
 | `canvas`, `claude_sessions` | Optional integration status string and integer session count, respectively. |
-| `ci` | Object requiring a `state` string. Optional fields are `ok_to_power_off` (boolean), `summary` (string) and `runners` (array of runner objects). |
-| `ci.runners[]` | Each runner requires `name` and `state` strings. `job` and `last_result` are optional strings. |
+| `ci` | Object requiring a `state` string. Optional fields are `idle_s` (whole seconds idle), `ok_to_power_off` (boolean), `summary` (string) and `runners` (array of runner objects). |
+| `ci.runners[]` | Each runner requires `name` and `state` strings. `for_s` is the optional time in this state in whole seconds. `job`, `last_job` and `last_result` are optional strings. |
 | `top` | Array of process objects. Each requires `name` (string), `cpu_percent` (number) and `rss_mb` (number, resident memory in MB). Both numbers must be nonnegative and below 2⁶³. A process using several cores can exceed 100% CPU. |
 
 The client warns about CI activity when `ci.state` is `"running"` or
-`ci.ok_to_power_off` is `false`. This flag covers CI alone. The client has no
-power controls.
+`ci.ok_to_power_off` is `false`. This flag covers CI alone.
+
+For example, the following optional `ci` object shows 3 h 49 min of idle time.
+
+```json
+{
+  "state": "idle",
+  "idle_s": 13740,
+  "ok_to_power_off": true,
+  "runners": [
+    { "name": "demo-runner", "state": "idle", "for_s": 13740, "last_job": "build", "last_result": "success" }
+  ]
+}
+```
+
+In v0.1.3 the [optional shutdown control](../README.md#optional-ssh-shutdown)
+requires `state` to equal `"idle"` and `ok_to_power_off` to be explicitly true.
+Any supplied runner must be idle and have no active job. Negative durations,
+a guard hold or missing CI block the action. The service remains read-only.
+There is no HTTP shutdown route or command field.
 
 See [PiStats.swift](../Sources/PiStats.swift) for the decoder and
 [PiStatsTests.swift](../Tests/PiStatsTests.swift) for boundary cases.

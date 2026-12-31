@@ -44,5 +44,9 @@ swiftc -parse-as-library Sources/PiStats.swift Tests/PiStatsTests.swift -o "$wor
 "$work/PiStatsTests"
 swiftc -parse-as-library Sources/PanelLayout.swift Tests/PanelLayoutTests.swift -o "$work/PanelLayoutTests"
 "$work/PanelLayoutTests"
-swiftc -parse-as-library Sources/PiStats.swift Sources/MonitorStore.swift Tests/MonitorStoreTests.swift -o "$work/MonitorStoreTests"
-"$work/MonitorStoreTests"
+swiftc -parse-as-library Sources/ShutdownSSH.swift Tests/ShutdownSSHTests.swift -o "$work/ShutdownSSHTests"
+"$work/ShutdownSSHTests"
+for suite in MonitorStoreTests ShutdownFlowTests; do
+    swiftc -parse-as-library Sources/PiStats.swift Sources/ShutdownSSH.swift Sources/MonitorStore.swift "Tests/$suite.swift" -o "$work/$suite"
+    "$work/$suite"
+done

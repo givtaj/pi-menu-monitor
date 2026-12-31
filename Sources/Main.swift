@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem?
     private lazy var panel = MenuPanel(store: store)
     private var subscription: AnyCancellable?
+    private var pendingQuit: AnyCancellable?
     init(store: MonitorStore) { self.store = store }
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -23,6 +24,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         showPanel()
         return false
+    }
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard store.shutdownPhase == .sending else { return .terminateNow }
+        // Keep ownership of the bounded child process until it exits or times out.
+        pendingQuit = store.$shutdownPhase.filter { $0 != .sending }.first().sink { _ in
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
     }
     func applicationWillTerminate(_ notification: Notification) { store.stop() }
     func applicationDidChangeScreenParameters(_ notification: Notification) {

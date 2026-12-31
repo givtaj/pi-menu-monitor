@@ -6,8 +6,50 @@ struct PiStats: Decodable {
     struct GPU: Decodable { let percent: Double? }
     struct Capacity: Decodable { let percent: Double; let usedBytes: Int64; let totalBytes: Int64 }
     struct Throttle: Decodable { let now: [String]?; let sinceBoot: [String]? }
-    struct Runner: Decodable { let name: String; let state: String; let job: String?; let lastResult: String? }
-    struct CI: Decodable { let state: String; let okToPowerOff: Bool?; let summary: String?; let runners: [Runner]? }
+    struct Runner: Decodable {
+        let name: String
+        let state: String
+        let forS: Int?
+        let job: String?
+        let lastJob: String?
+        let lastResult: String?
+
+        fileprivate var confirmsIdle: Bool {
+            state == "idle" && nonblank(job) == nil && (forS ?? 0) >= 0
+        }
+
+        var detail: String {
+            let status = stateWithDuration(state, seconds: forS)
+            if let current = nonblank(job) { return "\(status) · \(current)" }
+            guard state == "idle" else { return status }
+            let previous = nonblank(lastJob)
+            let result = nonblank(lastResult)
+            guard previous != nil || result != nil else { return status }
+            return "\(status)\nLast \(previous ?? "run")" + (result.map { " · \($0)" } ?? "")
+        }
+    }
+
+    struct CI: Decodable {
+        let state: String
+        let idleS: Int?
+        let okToPowerOff: Bool?
+        let summary: String?
+        let runners: [Runner]?
+
+        private var runnersIdle: Bool { (runners ?? []).allSatisfy(\.confirmsIdle) }
+
+        var displayTitle: String {
+            guard state == "idle" else { return "CI · \(state)" }
+            guard runnersIdle else { return "CI · check runners" }
+            return "CI · " + stateWithDuration(state, seconds: idleS)
+        }
+
+        // This checks CI alone. Runner details are optional in pi-stats.v1,
+        // but any supplied runner must agree with the aggregate idle state.
+        var allowsShutdown: Bool {
+            state == "idle" && okToPowerOff == true && (idleS ?? 0) >= 0 && runnersIdle
+        }
+    }
     struct Process: Decodable { let name: String; let cpuPercent: Double; let rssMb: Double }
 
     let schema: String
@@ -92,6 +134,19 @@ struct PiEndpoint: Equatable {
 }
 
 /// Derived presentation data: deliberately separate from transport and model state.
+private func nonblank(_ text: String?) -> String? {
+    guard let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else { return nil }
+    return trimmed
+}
+
+private func stateWithDuration(_ state: String, seconds: Int?) -> String {
+    guard let seconds, seconds >= 0 else { return state }
+    let hours = seconds / 3600
+    let minutes = seconds / 60 % 60
+    let duration = hours == 0 ? "\(minutes) min" : "\(hours) h \(minutes) min"
+    return "\(state) for \(duration)"
+}
+
 struct MetricColumn: Equatable { let label: String; let value: String }
 func percent(_ value: Double?) -> String { value.map { "\(Int($0.rounded()))%" } ?? "—" }
 func temperature(_ value: Double?) -> String { value.map { "\(Int($0.rounded()))°" } ?? "—" }

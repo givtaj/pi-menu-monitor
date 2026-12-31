@@ -17,6 +17,8 @@ import Foundation
               sample.top?.first?.rssMb == 89, "snake case")
         check(sample.warning == "CI active · keep Pi on", "busy CI warning")
         check(sample.ci?.runners?.first?.lastResult == "success", "runner decoding")
+        check(sample.ci?.displayTitle == "CI · running" && sample.ci?.allowsShutdown == false, "busy CI")
+        check(sample.ci?.runners?.first?.detail == "running · demo-task", "current job without duration")
 
         // Change JSON fields independently of the fixture's formatting or key order.
         typealias Object = [String: Any]
@@ -31,6 +33,45 @@ import Foundation
             check((try? PiStats.decode(bytes)) == nil, label)
         }
 
+        func decodeCI(_ fields: Object) throws -> PiStats.CI {
+            guard let ci = try PiStats.decode(variant(["ci": fields])).ci else { fatalError("Missing CI") }
+            return ci
+        }
+        let idle: Object = ["state": "idle", "ok_to_power_off": true]
+        let aggregate = try decodeCI(idle)
+        check(aggregate.displayTitle == "CI · idle", "missing idle duration stays unknown")
+        check(aggregate.allowsShutdown, "explicit idle and positive flag suffice when runner details are absent")
+        let runner: Object = ["name": "one", "state": "idle", "for_s": 13_799, "job": " \n",
+                              "last_job": "compile", "last_result": "success"]
+        func withRunner(_ changes: Object) throws -> PiStats.CI {
+            var fields = idle
+            fields["idle_s"] = 13_799
+            let second: Object = ["name": "two", "state": "idle", "last_result": "success"]
+            fields["runners"] = [runner, second.merging(changes) { _, new in new }]
+            return try decodeCI(fields)
+        }
+        let quiet = try withRunner([:])
+        check(quiet.displayTitle == "CI · idle for 3 h 49 min", "idle seconds round down to whole minutes")
+        check(quiet.runners?.first?.detail == "idle for 3 h 49 min\nLast compile · success", "runner history")
+        check(quiet.runners?.last?.detail == "idle\nLast run · success", "last result without job label")
+        check(quiet.allowsShutdown, "past jobs and whitespace do not count as active jobs")
+        let recent = try decodeCI(["state": "idle", "idle_s": 0, "ok_to_power_off": true, "runners": []])
+        check(recent.displayTitle == "CI · idle for 0 min" && recent.allowsShutdown, "zero idle time")
+        let active = try withRunner(["state": "running", "job": "test", "for_s": 59])
+        check(active.runners?.last?.detail == "running for 0 min · test", "current job takes priority")
+        check(!active.allowsShutdown, "active runner overrides aggregate")
+        check(active.displayTitle == "CI · check runners", "conflicts must not advertise idle time")
+        for changes: Object in [["state": "unknown"], ["job": "test"], ["for_s": -1]] {
+            check(try !withRunner(changes).allowsShutdown, "runner conflicts must block shutdown")
+        }
+        for fields: Object in [
+            ["state": "idle"], ["state": "idle", "ok_to_power_off": false],
+            ["state": "running", "ok_to_power_off": true], ["state": "unknown", "ok_to_power_off": true],
+            ["state": "idle", "ok_to_power_off": true, "idle_s": -1]
+        ] {
+            check(try !decodeCI(fields).allowsShutdown, "CI needs explicit, consistent idle evidence")
+        }
+
         let minimal: Object = [
             "schema": "pi-stats.v1",
             "cpu": ["percent": 100],
@@ -40,6 +81,7 @@ import Foundation
         let required = try PiStats.decode(JSONSerialization.data(withJSONObject: minimal))
         check(columns(for: required).map(\.value) == ["100%", "—", "0%", "31%", "—"], "missing metrics")
         check(required.warning == nil, "no optional warnings")
+        check(required.ci?.allowsShutdown != true, "absent CI gives no permission")
         let unknown = try PiStats.decode(variant(["gpu": ["percent": NSNull()], "new_field": true]))
         check(columns(for: unknown)[1].value == "—", "null GPU and extra field")
         let held = try PiStats.decode(variant(["guard": "hold", "temperature_c": 80]))
@@ -58,6 +100,7 @@ import Foundation
         try reject(["cpu": NSNull()], "null required field")
         try reject(["fan_detected": "true"], "optional field with the wrong type")
         try reject(["ci": ["runners": []]], "missing CI state")
+        try reject(["ci": ["state": "idle", "idle_s": "20"]], "invalid idle duration")
         try reject(["top": [["name": "demo-process"]]], "missing process metrics")
         func process(cpu: Double, rss: Double) -> Object {
             ["top": [["name": "demo-process", "cpu_percent": cpu, "rss_mb": rss]]]

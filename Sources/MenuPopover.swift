@@ -40,7 +40,18 @@ struct MenuPopover: View {
                         .background(Color.orange.opacity(0.10)).cornerRadius(6)
                 }
                 if let ci = s.ci {
-                    DisclosureGroup(isExpanded: $store.showRunners) { ForEach(Array((ci.runners ?? []).enumerated()), id: \.offset) { _, r in row(r.name, r.state + (r.job.map { " · \($0)" } ?? "")) } } label: { Text("CI · \(ci.state)").font(.subheadline) }
+                    DisclosureGroup(isExpanded: $store.showRunners) {
+                        if let runners = ci.runners, !runners.isEmpty {
+                            ForEach(Array(runners.enumerated()), id: \.offset) { _, r in
+                                row(r.name, r.detail)
+                            }
+                        } else {
+                            Text("No runner details available.").foregroundColor(.secondary)
+                        }
+                    } label: {
+                        Text(ci.displayTitle).font(.subheadline).lineLimit(2)
+                            .foregroundColor(ci.allowsShutdown ? accent : .primary)
+                    }
                 }
                 if let top = s.top, !top.isEmpty {
                     DisclosureGroup(isExpanded: $store.showProcesses) { ForEach(Array(top.prefix(6).enumerated()), id: \.offset) { _, p in row(p.name, "\(percent(p.cpuPercent)) CPU · \(Int(p.rssMb.rounded())) MB") } } label: { Text("Top processes").font(.subheadline) }
@@ -57,8 +68,12 @@ struct MenuPopover: View {
                 HStack {
                     Button("Open dashboard") { if let url = store.dashboardURL { NSWorkspace.shared.open(url) } }
                     Spacer()
-                    Button("Configure") { store.advanced.toggle() }
+                    Button(store.advanced ? "Done" : "Configure") {
+                        store.showShutdown = false
+                        store.advanced.toggle()
+                    }.disabled(store.shutdownPhase == .sending)
                 }
+                if !store.advanced { ShutdownControl(store: store) }
             }
             if !store.isDemo && (store.advanced || store.configuredAddress.isEmpty) {
                 VStack(alignment: .leading, spacing: 6) {
@@ -69,7 +84,13 @@ struct MenuPopover: View {
                     Button("Apply address") { store.applyAddress() }.keyboardShortcut(.defaultAction)
                 }
             }
-            HStack { Text("Read-only · v\(PiMenuMonitor.version)").font(.caption2).foregroundColor(.secondary); Spacer(); Button("Quit") { NSApplication.shared.terminate(nil) }.buttonStyle(.borderless) }
+            HStack {
+                Text("\(store.shutdownDestination == nil ? "Read-only" : "SSH shutdown enabled") · v\(PiMenuMonitor.version)")
+                    .font(.caption2).foregroundColor(.secondary)
+                Spacer()
+                Button("Quit") { NSApplication.shared.terminate(nil) }.buttonStyle(.borderless)
+                    .disabled(store.shutdownPhase == .sending)
+            }
         }.padding(14).frame(maxWidth: .infinity).fixedSize(horizontal: false, vertical: true)
     }
     private func metrics(_ stats: PiStats) -> some View {
@@ -83,7 +104,11 @@ struct MenuPopover: View {
         }
     }
     private func row(_ label: String, _ detail: String) -> some View {
-        HStack(alignment: .firstTextBaseline) { Text(label).foregroundColor(.secondary); Spacer(); Text(detail).lineLimit(2).multilineTextAlignment(.trailing) }
+        HStack(alignment: .firstTextBaseline) {
+            Text(label).foregroundColor(.secondary)
+            Spacer()
+            Text(detail).lineLimit(2).multilineTextAlignment(.trailing).help(detail)
+        }
     }
     private func capacity(_ c: PiStats.Capacity) -> String {
         String(format: "%.1f / %.1f GiB · %.1f%%", Double(c.usedBytes) / 1073741824, Double(c.totalBytes) / 1073741824, c.percent)
